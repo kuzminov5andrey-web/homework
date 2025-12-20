@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 import sys
 import lark
+import yaml
 
 GRAMMAR = r"""
-start: statement* value?
+start: statement* value*
 
 statement: const_def
 
@@ -33,17 +34,22 @@ NAME: /[_a-z]+/
 class ConfigTransformer(lark.Transformer):
     def __init__(self):
         self.constants = {}
+        self.values = []
 
     def start(self, items):
-        for item in reversed(items):
-            if item is not None:
-                return item
-        return None
+        for item in items:
+            if isinstance(item, list):  
+                self.values.append(item)
+        
+        return {
+            "constants": self.constants,
+            "values": self.values
+        }
 
     def const_def(self, items):
         name, value = items
         self.constants[name] = value
-        return None
+        return None 
 
     def NUMBER(self, token):
         return int(token)
@@ -58,7 +64,7 @@ class ConfigTransformer(lark.Transformer):
         return self.constants[name]
 
     def array(self, items):
-        return list(items)
+        return list(items)  
 
     def expr_const(self, items):
         op = items[0]
@@ -87,7 +93,8 @@ def parse_config(input_text):
             parser="lalr",
             transformer=ConfigTransformer()
         )
-        return parser.parse(input_text)
+        result = parser.parse(input_text)
+        return result
 
     except lark.exceptions.UnexpectedCharacters as e:
         print(f"Синтаксическая ошибка: неожиданный символ '{e.char}'", file=sys.stderr)
@@ -100,3 +107,18 @@ def parse_config(input_text):
     except Exception as e:
         print(f"Ошибка: {e}", file=sys.stderr)
         sys.exit(1)
+
+if __name__ == "__main__":
+    text = sys.stdin.read()
+    if not text.strip():
+        print("Ошибка: входные данные пусты", file=sys.stderr)
+        sys.exit(1)
+    
+    result = parse_config(text)
+    
+    clean_result = {
+        "constants": result["constants"],
+        "values": result["values"]
+    }
+    
+    print(yaml.dump(clean_result, allow_unicode=True, default_flow_style=False, sort_keys=False))
