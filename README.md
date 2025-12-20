@@ -52,13 +52,13 @@ array(
 Для проверки работы парсера запустите каждый тест следующим образом:
 
 ```bash
-python3 test_parser.py < graphics.conf
+python3 parser.py < graphics.conf
 ```
 ```bash
-python3 test_parser.py < server.conf
+python3 parser.py < server.conf
 ```
 ```bash
-python3 test_parser.py < game.conf
+python3 parser.py < game.conf
 ```
 
 Каждый тест проверяет:
